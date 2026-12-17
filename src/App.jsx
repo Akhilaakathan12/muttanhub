@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 // ---- Data (admin-managed in the real build) ----
 const CATEGORIES = ['Goat Mutton', 'Sheep Mutton', 'Curry Cut', 'Boneless', 'Biryani Cut', 'Chops'];
@@ -24,6 +24,19 @@ const SLOTS = ['Today, 5–7 PM', 'Tomorrow, 8–10 AM', 'Tomorrow, 5–7 PM'];
 const CODES = { MUTTON10: 10 };
 const HERO_IMAGE = 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=1400&q=90';
 const PROFILE_IMAGE_SRC = 'https://scontent.cdninstagram.com/v/t51.75761-19/504884681_18408314836101015_6250173938132491471_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=108&ig_cache_key=GMntFx6XJ7jKQ2ZBAM_cyvYUFL1WbvEnAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4zNzMuQzMifQ%3D%3D&_nc_ohc=99O0cFFNof4Q7kNvwG912dx&_nc_oc=Adq_2yDD4ouoHEIpU2ExWwrUn_yHScytZdxgQbH1DWToFeCXdscTVx2D95Afn1L4vxWVsISBs4JkU9UIX3QC-eug&_nc_zt=24&_nc_ht=scontent.cdninstagram.com&_nc_gid=EP4-VAMZaPKUbxe2EQUnKQ&_nc_ss=79789&_nc_ct=FQQ1Ciw8FQIVAgAAAA&oh=00_AQVjP_7FDMBtne0JF6TgYHyzh9wyXfcF-IJn-fJqCiKBbA&oe=6B247420';
+
+const TICKER = ['Cut to order', 'Packed fresh daily', 'Hygienically handled', 'Mangaluru', 'Kasaragod', 'Free delivery above ₹800'];
+
+// Word-by-word masked reveal for headings (plays when scrolled into view)
+const Split = ({ text, as: Tag = 'h2', className = '' }) => (
+  <Tag className={('split ' + className).trim()} data-reveal="split" aria-label={text}>
+    {text.split(' ').map((w, i) => (
+      <Fragment key={w + i}>
+        <span className="w" aria-hidden="true"><span style={{ '--i': i }}>{w}</span></span>{' '}
+      </Fragment>
+    ))}
+  </Tag>
+);
 
 const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
 const wlabel = (g) => (g >= 1000 ? g / 1000 + ' kg' : g + ' g');
@@ -70,20 +83,35 @@ function Home({ go }) {
   return (
     <>
       <section className="hero">
-        <Img src={HERO_IMAGE} alt="Freshly prepared meat on a wooden board" tall />
+        <div className="hero-media">
+          <Img src={HERO_IMAGE} alt="Freshly prepared meat on a wooden board" tall />
+          <span className="hero-badge"><i />Cut to order · Packed fresh</span>
+        </div>
         <div className="wrap hero-copy">
           <p className="eyebrow">Fresh cuts · Local delivery</p>
-          <h1>MUTTON,<br />WITHOUT<br />COMPROMISE.</h1>
-          <p>Quality mutton. Convenient ordering. Delivered to your doorstep.</p>
+          <h1 className="hero-title" aria-label="Mutton, without compromise.">
+            {['MUTTON,', 'WITHOUT', 'COMPROMISE.'].map((l, i) => (
+              <span className="ln" key={l} aria-hidden="true"><span style={{ '--i': i }}>{l}</span></span>
+            ))}
+          </h1>
+          <p className="hero-sub">Quality mutton. Convenient ordering. Delivered to your doorstep.</p>
           <button className="btn" onClick={() => document.getElementById('shop').scrollIntoView({ behavior: 'smooth' })}>SHOP NOW</button>
         </div>
       </section>
 
+      <div className="ticker" aria-hidden="true">
+        <div className="ticker-track">
+          {[0, 1].map((k) => (
+            <span key={k}>{TICKER.map((t) => <Fragment key={t}><b>{t}</b><i>✦</i></Fragment>)}</span>
+          ))}
+        </div>
+      </div>
+
       <section className="wrap" id="categories">
-        <h2>Categories</h2>
+        <Split text="Categories" />
         <div className="cats">
           {CATEGORIES.map((c, i) => (
-            <button key={c} className={'cat' + (cat === c ? ' on' : '')} onClick={() => setCat(cat === c ? null : c)}>
+            <button key={c} className={'cat' + (cat === c ? ' on' : '')} data-reveal="up" style={{ '--d': i * 70 + 'ms' }} onClick={() => setCat(cat === c ? null : c)}>
               <Img src={CATEGORY_IMAGES[i]} alt={`${c} selection`} /><b>{c}</b>
             </button>
           ))}
@@ -91,10 +119,10 @@ function Home({ go }) {
       </section>
 
       <section className="wrap" id="shop">
-        <h2>{cat || 'Bestsellers'}</h2>
+        <Split key={cat || 'best'} text={cat || 'Bestsellers'} />
         <div className="grid">
-          {list.map((p) => (
-            <article key={p.id} className="card">
+          {list.map((p, i) => (
+            <article key={p.id} className="card" data-reveal="up" style={{ '--d': (i % 3) * 110 + 'ms' }}>
               <Img src={CATEGORY_IMAGES[(p.id - 1) % CATEGORY_IMAGES.length]} alt={p.name} />
               <h3>{p.name}</h3>
               <p className="muted">{p.desc}</p>
@@ -105,18 +133,22 @@ function Home({ go }) {
         </div>
       </section>
 
-      <section className="wrap why">
-        <h2>Why MUTTON HUB?</h2>
+      <div className="scroll-text" aria-hidden="true">
+        <p className="st-row st-a">FRESH · HYGIENIC · CUT TO ORDER · FRESH · HYGIENIC · CUT TO ORDER · FRESH · HYGIENIC ·</p>
+        <p className="st-row st-b">MANGALURU · KASARAGOD · MUTTON HUB · MANGALURU · KASARAGOD · MUTTON HUB · MANGALURU ·</p>
+      </div>
+
+      <section className="wrap why" data-reveal="scale">
+        <Split text="Why MUTTON HUB?" />
         <ul>
-          <li><b>Quality.</b> Selected mutton, cut to order.</li>
-          <li><b>Fresh.</b> Packed on the day of delivery.</li>
-          <li><b>Hygienic.</b> Handled and packed with care.</li>
-          <li><b>Convenient.</b> Order on your phone, choose a slot.</li>
+          {[['Quality.', 'Selected mutton, cut to order.'], ['Fresh.', 'Packed on the day of delivery.'], ['Hygienic.', 'Handled and packed with care.'], ['Convenient.', 'Order on your phone, choose a slot.']].map(([b, t], i) => (
+            <li key={b} data-reveal="left" style={{ '--d': 250 + i * 120 + 'ms' }}><span className="why-n">0{i + 1}</span><b>{b}</b> {t}</li>
+          ))}
         </ul>
       </section>
 
-      <section className="wrap" id="delivery">
-        <h2>Delivery</h2>
+      <section className="wrap" id="delivery" data-reveal="up">
+        <Split text="Delivery" />
         <p className="muted">We deliver in Mangaluru and Kasaragod. Check your area.</p>
         <Pin />
       </section>
@@ -137,8 +169,8 @@ function Product({ id, addToCart, go }) {
   return (
     <div className="wrap">
       <button className="link" onClick={() => go('home')}>← Back</button>
-      <Img src={CATEGORY_IMAGES[(p.id - 1) % CATEGORY_IMAGES.length]} alt={p.name} tall />
-      <h1 className="pname">{p.name}</h1>
+      <div className="pimg" data-reveal="clip"><Img src={CATEGORY_IMAGES[(p.id - 1) % CATEGORY_IMAGES.length]} alt={p.name} tall /></div>
+      <Split as="h1" className="pname" text={p.name} />
       <p className="muted">{p.desc}</p>
       <p className="muted">{inr(p.ppk)} / kg · {p.meat} mutton</p>
 
@@ -188,7 +220,7 @@ function Cart({ cart, setCart, go }) {
   );
   return (
     <div className="wrap">
-      <h1>Cart</h1>
+      <Split as="h1" text="Cart" />
       {cart.map((i, n) => (
         <div className="line" key={n}>
           <div className="thumb">
@@ -251,6 +283,66 @@ export default function App() {
   const go = (name, id = null) => { setView({ name, id }); window.scrollTo(0, 0); };
   const count = cart.reduce((s, i) => s + i.qty, 0);
 
+  // Scroll-triggered reveals: anything with data-reveal gets data-shown when it enters the viewport.
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.setAttribute('data-shown', ''); io.unobserve(e.target); }
+    }), { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    const scan = () => document.querySelectorAll('[data-reveal]:not([data-shown])').forEach((el) => {
+      if (reduce) el.setAttribute('data-shown', ''); else io.observe(el);
+    });
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(document.getElementById('root'), { childList: true, subtree: true });
+    return () => { io.disconnect(); mo.disconnect(); };
+  }, []);
+
+  // Scroll position -> CSS vars for parallax, progress bar and compact header.
+  useEffect(() => {
+    const root = document.documentElement;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const y = window.scrollY;
+      const max = root.scrollHeight - window.innerHeight;
+      root.style.setProperty('--sy', y.toFixed(1));
+      root.style.setProperty('--sp', max > 0 ? (y / max).toFixed(4) : '0');
+      root.classList.toggle('scrolled', y > 12);
+      document.querySelectorAll('.scroll-text').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--stp', (r.top + r.height / 2 - window.innerHeight / 2).toFixed(1));
+      });
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(raf); };
+  }, []);
+
+  // Video mode: open the site with ?demo (or ?demo=90 for px/second) and it scrolls itself smoothly.
+  useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get('demo');
+    if (param === null) return undefined;
+    const speed = Number(param) || 110;
+    let raf = 0;
+    let pos = window.scrollY;
+    let last = 0;
+    const stop = () => cancelAnimationFrame(raf);
+    const step = (now) => {
+      const dt = last ? Math.min(now - last, 50) : 16;
+      last = now;
+      pos += (speed * dt) / 1000;
+      window.scrollTo({ top: pos, behavior: 'instant' });
+      if (pos < document.documentElement.scrollHeight - window.innerHeight) raf = requestAnimationFrame(step);
+    };
+    const t = setTimeout(() => { raf = requestAnimationFrame(step); }, 3000);
+    window.addEventListener('wheel', stop, { passive: true });
+    window.addEventListener('touchstart', stop, { passive: true });
+    return () => { clearTimeout(t); stop(); window.removeEventListener('wheel', stop); window.removeEventListener('touchstart', stop); };
+  }, []);
+
   useEffect(() => {
     if (!instagramOpen) return undefined;
     const closeOnEscape = (event) => {
@@ -262,6 +354,7 @@ export default function App() {
 
   return (
     <>
+      <div className="progress" aria-hidden="true" />
       <header>
         <div className="bar">
           <button className="logo" onClick={() => go('home')}>MUTTON HUB</button>
@@ -357,18 +450,18 @@ export default function App() {
       )}
       <footer>
         <div className="wrap footer-main">
-          <div className="footer-brand">
+          <div className="footer-brand" data-reveal="up">
             <button className="logo" onClick={() => go('home')}>MUTTON HUB<span>.</span></button>
             <p>Fresh cuts, thoughtfully prepared and delivered to your doorstep.</p>
             <span className="footer-location">Serving Mangaluru &amp; Kasaragod</span>
           </div>
-          <div className="footer-links">
+          <div className="footer-links" data-reveal="up" style={{ '--d': '120ms' }}>
             <h2>Explore</h2>
             <a href="#shop">Shop bestsellers</a>
             <a href="#categories">Browse categories</a>
             <button className="instagram-footer-trigger" onClick={() => setInstagramOpen(true)}>Instagram · @thewahabzabir</button>
           </div>
-          <div className="footer-links">
+          <div className="footer-links" data-reveal="up" style={{ '--d': '240ms' }}>
             <h2>Here to help</h2>
             <a href="#delivery">Delivery information</a>
             <a href="#delivery">Check your PIN code</a>
